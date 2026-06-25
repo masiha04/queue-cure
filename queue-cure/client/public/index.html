@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Queue Cure '26</title>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <div id="home">
+    <div class="home-logo">
+      Queue <span>Cure</span>
+    </div>
+
+    <p class="home-subtitle">
+      Live digital queue manager for neighbourhood clinics
+    </p>
+
+    <div class="home-cards">
+      <a class="home-card primary" onclick="navigate('receptionist')">
+        <div class="home-card-icon">🩺</div>
+        <div class="home-card-title">Receptionist View</div>
+        <div class="home-card-desc">Add patients, call next token, manage the queue</div>
+      </a>
+
+      <a class="home-card" onclick="navigate('patient')">
+        <div class="home-card-icon">📺</div>
+        <div class="home-card-title">Patient Display</div>
+        <div class="home-card-desc">Waiting room screen — live updates, no refresh needed</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="page" id="page-receptionist">
+
+    <div class="topbar">
+      <div class="topbar-logo">Queue <span>Cure</span></div>
+      <span class="topbar-badge badge-receptionist">Receptionist</span>
+      <div class="topbar-right">
+        <div class="live-dot" id="r-conn-dot"></div>
+        <span class="live-label">Live</span>
+        <span class="back-btn" onclick="navigate('home')">← Home</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-val serving" id="r-serving">—</div>
+          <div class="stat-lbl">Serving</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="r-count">0</div>
+          <div class="stat-lbl">In Queue</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="r-wait">0m</div>
+          <div class="stat-lbl">Est. Wait</div>
+        </div>
+      </div>
+
+      <button class="call-next-btn" id="call-next-btn" onclick="callNext()">
+        ▶ Call Next Patient
+      </button>
+
+      <div class="last-called-info" id="last-called-info"></div>
+
+      <div class="section">
+        <div class="section-title">Add Patient</div>
+
+        <div class="field">
+          <label>Patient Name *</label>
+          <input
+            type="text"
+            id="inp-name"
+            placeholder="e.g. Ravi Kumar"
+            maxlength="60"
+          />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Age</label>
+            <input
+              type="number"
+              id="inp-age"
+              placeholder="e.g. 34"
+              min="1"
+              max="120"
+            />
+          </div>
+
+          <div class="field">
+            <label>Reason</label>
+            <select id="inp-reason">
+              <option>General</option>
+              <option>Follow-up</option>
+              <option>Emergency</option>
+              <option>Lab result</option>
+              <option>Prescription</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-green btn-block" onclick="addPatient()">
+          + Add &amp; Assign Token
+        </button>
+      </div>
+
+      <div class="section">
+        <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>Queue</span>
+          <button class="btn-danger-outline btn" onclick="resetQueue()">
+            Reset All
+          </button>
+        </div>
+
+        <div id="r-queue-list">
+          <div class="empty-msg">No patients yet. Add the first one above.</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Settings</div>
+        <label style="font-size:13px; color:#5F5E5A;">Avg. consultation time</label>
+
+        <div class="avg-row">
+          <input
+            type="range"
+            id="avg-slider"
+            min="1"
+            max="30"
+            value="7"
+            step="1"
+            oninput="updateAvg(this.value)"
+          />
+          <span class="avg-val" id="avg-display">7 min</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="page patient-page" id="page-patient">
+
+    <div class="topbar">
+      <div class="topbar-logo">Queue <span>Cure</span></div>
+      <span class="topbar-badge badge-patient">Patient Display</span>
+
+      <div class="topbar-right">
+        <div class="live-dot" id="p-conn-dot"></div>
+        <span class="live-label">Live</span>
+        <span class="back-btn" onclick="navigate('home')">← Home</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="connection-status">
+        <div class="conn-dot connected" id="p-status-dot"></div>
+        <span id="p-status-text">Connected — updates automatically</span>
+      </div>
+
+      <div class="patient-hero">
+        <div class="hero-eyebrow">Now Serving</div>
+        <div class="hero-token" id="p-token">—</div>
+        <div id="p-name-row"></div>
+      </div>
+
+      <div class="patient-stats">
+        <div class="p-stat">
+          <div class="p-stat-val" id="p-ahead">0</div>
+          <div class="p-stat-lbl">Ahead of you</div>
+        </div>
+
+        <div class="p-stat">
+          <div class="p-stat-val urgent" id="p-wait">—</div>
+          <div class="p-stat-lbl">Est. wait</div>
+        </div>
+      </div>
+
+      <div class="queue-section">
+        <div class="section-title">Waiting List</div>
+
+        <div id="p-queue-list">
+          <div class="empty-msg">No patients in queue.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+
+</body>
+</html>
